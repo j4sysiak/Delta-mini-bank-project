@@ -3,6 +3,7 @@ package com.delta.bank.application.service;
 import com.delta.bank.api.dto.TransactionSummaryResponse;
 import com.delta.bank.domain.AccountTransactionEntity;
 import com.delta.bank.domain.AccountTransactionRepository;
+import com.delta.bank.domain.AccountTransactionSpecifications;
 import com.delta.bank.domain.TransactionType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,9 +19,38 @@ public class TransactionHistoryService {
     private final AccountTransactionRepository repository;
 
     public TransactionHistoryService(AccountTransactionRepository repository) {
+
         this.repository = repository;
     }
 
+    public Page<AccountTransactionEntity> getTransactions(String accountNumber,
+                                                          Pageable pageable,
+                                                          TransactionType type,
+                                                          String from,
+                                                          String to,
+                                                          String minAmount,
+                                                          String maxAmount) {
+        LocalDateTime fromDate = from == null ? null : LocalDateTime.parse(from);
+        LocalDateTime toDate = to == null ? null : LocalDateTime.parse(to);
+        BigDecimal min = minAmount == null ? null : new BigDecimal(minAmount);
+        BigDecimal max = maxAmount == null ? null : new BigDecimal(maxAmount);
+
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("'from' must not be after 'to'");
+        }
+
+        if (min != null && max != null && min.compareTo(max) > 0) {
+            throw new IllegalArgumentException(
+                    "'minAmount' must not be greater than 'maxAmount'");
+        }
+
+        var specification = AccountTransactionSpecifications.forHistory(
+                accountNumber, type, fromDate, toDate, min, max);
+
+        return repository.findAll(specification, pageable);
+    }
+
+    /*
     public Page<AccountTransactionEntity> getTransactions(String accountNumber,
                                                           Pageable pageable,
                                                           TransactionType type,
@@ -75,6 +105,8 @@ public class TransactionHistoryService {
                 accountNumber, type, fromDate, toDate, min, max, pageable
         );
     }
+
+     */
 
     public TransactionSummaryResponse getSummary(String accountNumber, String from, String to) {
         LocalDateTime fromDate = from == null ? null : LocalDateTime.parse(from);
