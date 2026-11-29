@@ -51,3 +51,7 @@ tasks.withType(Test).configureEach {
         events 'passed', 'failed', 'skipped'
     }
 }
+
+tasks.named('bootRun') {
+    jvmArgs '--enable-preview'
+}
