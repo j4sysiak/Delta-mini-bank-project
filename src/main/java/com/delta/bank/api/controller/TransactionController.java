@@ -11,7 +11,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** * REST controller for account transaction history and account transaction summaries.
+/**
+ * REST controller for account transaction history and account transaction summaries.
  * <p>Exposes transaction retrieval and summary endpoints beneath
  * {@code /accounts/{number}}.</p>
  * */

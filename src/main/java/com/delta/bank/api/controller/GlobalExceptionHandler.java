@@ -7,6 +7,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.Objects;
 
@@ -44,6 +45,16 @@ public class GlobalExceptionHandler {
     private ResponseEntity<ErrorResponse> error(HttpStatus status, String errorCode, String message) {
         return ResponseEntity.status(status).body(
                 new ErrorResponse(status.value(), status.getReasonPhrase(), errorCode, message)
+        );
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex) {
+        return error(
+                HttpStatus.BAD_REQUEST,
+                "INVALID_REQUEST",
+                STR."Parameter '\{ex.getName()}' has an invalid value"
         );
     }
 }
