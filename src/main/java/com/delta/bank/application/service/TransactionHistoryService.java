@@ -8,6 +8,7 @@ import com.delta.bank.domain.TransactionType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import java.time.format.DateTimeParseException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -30,10 +31,11 @@ public class TransactionHistoryService {
                                                           String to,
                                                           String minAmount,
                                                           String maxAmount) {
-        LocalDateTime fromDate = from == null ? null : LocalDateTime.parse(from);
-        LocalDateTime toDate = to == null ? null : LocalDateTime.parse(to);
-        BigDecimal min = minAmount == null ? null : new BigDecimal(minAmount);
-        BigDecimal max = maxAmount == null ? null : new BigDecimal(maxAmount);
+        LocalDateTime fromDate = parseDateTime(from, "from");
+        LocalDateTime toDate = parseDateTime(to, "to");
+        BigDecimal min = parseAmount(minAmount, "minAmount");
+        BigDecimal max = parseAmount(maxAmount, "maxAmount");
+        validateDateRange(fromDate, toDate);
 
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
             throw new IllegalArgumentException("'from' must not be after 'to'");
@@ -109,8 +111,9 @@ public class TransactionHistoryService {
      */
 
     public TransactionSummaryResponse getSummary(String accountNumber, String from, String to) {
-        LocalDateTime fromDate = from == null ? null : LocalDateTime.parse(from);
-        LocalDateTime toDate = to == null ? null : LocalDateTime.parse(to);
+        LocalDateTime fromDate = parseDateTime(from, "from");
+        LocalDateTime toDate = parseDateTime(to, "to");
+        validateDateRange(fromDate, toDate);
 
         List<AccountTransactionEntity> transactions;
         if (fromDate == null && toDate == null) {
@@ -142,5 +145,39 @@ public class TransactionHistoryService {
                 totalWithdrawals,
                 totalDeposits.subtract(totalWithdrawals)
         );
+    }
+
+    private static LocalDateTime parseDateTime(String value, String parameterName) {
+        if (value == null) {
+            return null;
+        }
+
+        try {
+            return LocalDateTime.parse(value);
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException(
+                    STR."Parameter '\{parameterName}' must be a valid ISO local date-time",
+                    ex);
+        }
+    }
+
+    private static BigDecimal parseAmount(String value, String parameterName) {
+        if (value == null) {
+            return null;
+        }
+
+        try {
+            return new BigDecimal(value);
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException(
+                    STR."Parameter '\{parameterName}' must be a valid decimal number",
+                    ex);
+        }
+    }
+
+    private static void validateDateRange(LocalDateTime from, LocalDateTime to) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new IllegalArgumentException("'from' must not be after 'to'");
+        }
     }
 }
