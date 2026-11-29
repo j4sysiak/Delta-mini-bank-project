@@ -105,11 +105,7 @@ class TransactionHistoryFilterValidationSpec extends spock.lang.Specification {
                 .param("from", "2025-01-01T00:00:00"))
 
         then:
-        1 * repository.findByAccountNumberAndCreatedAtBetweenOrderByCreatedAtDesc(
-                "PLN-1",
-                java.time.LocalDateTime.parse("2025-01-01T00:00:00"),
-                java.time.LocalDateTime.MAX,
-                _ as Pageable) >> Page.empty()
+        1 * repository.findAll(_ as Specification, _ as Pageable) >> Page.empty()
         0 * repository._
         response.andExpect(status().isOk())
                 .andExpect(jsonPath('$.transactionCount').value(0))

@@ -115,17 +115,17 @@ public class TransactionHistoryService {
         LocalDateTime toDate = parseDateTime(to, "to");
         validateDateRange(fromDate, toDate);
 
-        List<AccountTransactionEntity> transactions;
-        if (fromDate == null && toDate == null) {
-            transactions = repository.findByAccountNumberOrderByCreatedAtDesc(accountNumber, Pageable.unpaged()).getContent();
-        } else {
-            transactions = repository.findByAccountNumberAndCreatedAtBetweenOrderByCreatedAtDesc(
-                    accountNumber,
-                    fromDate == null ? LocalDateTime.MIN : fromDate,
-                    toDate == null ? LocalDateTime.MAX : toDate,
-                    Pageable.unpaged()
-            ).getContent();
-        }
+        var specification = AccountTransactionSpecifications.forHistory(
+                accountNumber,
+                null,
+                fromDate,
+                toDate,
+                null,
+                null
+        );
+
+        List<AccountTransactionEntity> transactions =
+                repository.findAll(specification, Pageable.unpaged()).getContent();
 
         BigDecimal totalDeposits = BigDecimal.ZERO;
         BigDecimal totalWithdrawals = BigDecimal.ZERO;
