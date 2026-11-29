@@ -52,6 +52,8 @@ tasks.withType(Test).configureEach {
     }
 }
 
-tasks.named('bootRun') {
-    jvmArgs '--enable-preview'
-}
+// Po odkomentowaniu włącza flagę Java **Preview Features** także dla zadania `bootRun`.
+//Obecnie jest wyłączona, więc aplikacja uruchamiana przez `bootRun` nie będzie korzystać z tych funkcji; testy nadal mają tę flagę ustawioną.
+//tasks.named('bootRun') {
+//    jvmArgs '--enable-preview'
+//}

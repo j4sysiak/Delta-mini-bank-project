@@ -42,7 +42,7 @@ public class BankAccountService {
         validate(number, owner, balance, currency);
 
         if (repository.existsById(number)) {
-            throw new IllegalArgumentException(STR."Account already exists: \{number}");
+            throw new IllegalArgumentException("Account already exists: " + number);
         }
 
         BankAccountEntity account = repository.save(new BankAccountEntity(number, owner, balance, currency));
@@ -257,7 +257,8 @@ public class BankAccountService {
                 TransactionType.TRANSFER_OUT,
                 amount,
                 from.getCurrency(),
-                STR."Transfer to \{to.getNumber()}",
+                //STR."Transfer to \{to.getNumber()}",
+                "Transfer to " + to.getNumber(),
                 requestId
         ));
 
@@ -266,7 +267,8 @@ public class BankAccountService {
                 TransactionType.TRANSFER_IN,
                 amount,
                 to.getCurrency(),
-                STR."Transfer from \{from.getNumber()}",
+                //STR."Transfer from \{from.getNumber()}",
+                "Transfer from " + from.getNumber(),
                 requestId
         ));
 

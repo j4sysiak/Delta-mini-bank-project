@@ -156,8 +156,8 @@ public class TransactionHistoryService {
             return LocalDateTime.parse(value);
         } catch (DateTimeParseException ex) {
             throw new IllegalArgumentException(
-                    STR."Parameter '\{parameterName}' must be a valid ISO local date-time",
-                    ex);
+                    //STR."Parameter '\{parameterName}' must be a valid ISO local date-time",  ex);
+                    "Parameter '" + parameterName + "' must be a valid ISO local date-time",  ex);
         }
     }
 
@@ -170,8 +170,8 @@ public class TransactionHistoryService {
             return new BigDecimal(value);
         } catch (NumberFormatException ex) {
             throw new IllegalArgumentException(
-                    STR."Parameter '\{parameterName}' must be a valid decimal number",
-                    ex);
+                    // STR."Parameter '\{parameterName}' must be a valid decimal number", ex);
+                    "Parameter '" + parameterName + "' must be a valid decimal number", ex);
         }
     }
 

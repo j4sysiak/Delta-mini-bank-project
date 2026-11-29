@@ -54,7 +54,8 @@ public class GlobalExceptionHandler {
         return error(
                 HttpStatus.BAD_REQUEST,
                 "INVALID_REQUEST",
-                STR."Parameter '\{ex.getName()}' has an invalid value"
+                //STR."Parameter '\{ex.getName()}' has an invalid value"
+                "Parameter '" + ex.getName() + "' has an invalid value"
         );
     }
 }
