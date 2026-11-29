@@ -51,13 +51,34 @@ public final class AccountTransactionSpecifications {
                 (root, query, criteriaBuilder) ->
                         criteriaBuilder.equal(root.get("accountNumber"), accountNumber);
 
-        // Dokładaj kolejne warunki przez specification = specification.and(...).
+        if (type != null) {
+            specification = specification.and((root, query, criteriaBuilder) ->
+                    criteriaBuilder.equal(root.get("type"), type));
+        }
 
-        // Warunek zakresu dat i kwoty jest włącznie z dolną i górną granicą.
-        // Nie używaj jednego between, bo każda granica ma być opcjonalna i może działać samodzielnie.
-        // Dla LocalDateTime i BigDecimal użyj typowanych ścieżek:
-        // root.<LocalDateTime>get("createdAt")
-        // root.<BigDecimal>get("amount")
+        if (from != null) {
+            specification = specification.and((root, query, criteriaBuilder) ->
+                    criteriaBuilder.greaterThanOrEqualTo(
+                            root.<LocalDateTime>get("createdAt"), from));
+        }
+
+        if (to != null) {
+            specification = specification.and((root, query, criteriaBuilder) ->
+                    criteriaBuilder.lessThanOrEqualTo(
+                            root.<LocalDateTime>get("createdAt"), to));
+        }
+
+        if (minAmount != null) {
+            specification = specification.and((root, query, criteriaBuilder) ->
+                    criteriaBuilder.greaterThanOrEqualTo(
+                            root.<BigDecimal>get("amount"), minAmount));
+        }
+
+        if (maxAmount != null) {
+            specification = specification.and((root, query, criteriaBuilder) ->
+                    criteriaBuilder.lessThanOrEqualTo(
+                            root.<BigDecimal>get("amount"), maxAmount));
+        }
 
         return specification;
     }

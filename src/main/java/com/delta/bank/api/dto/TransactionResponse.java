@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 /*
 To jest DTO (Data Transfer Object), ponieważ:
- - przenosi dane między warstwami aplikacji,
+ - przenosi dane między warstwami aplikacji a warstwą prezentacji (API). Warstwa prezentacji API to część aplikacji odpowiedzialna za przyjmowanie żądań HTTP i zwracanie odpowiedzi klientowi — np. JSON zamiast obiektów domenowych.
  - nie zawiera logiki biznesowej,
  - reprezentuje odpowiedź API (TransactionResponse).
 

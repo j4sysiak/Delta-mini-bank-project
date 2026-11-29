@@ -5,20 +5,26 @@ import com.delta.bank.api.dto.TransactionSummaryResponse;
 import com.delta.bank.application.service.TransactionHistoryService;
 import com.delta.bank.domain.TransactionType;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/** * REST controller for account transaction history and account transaction summaries.
+ * <p>Exposes transaction retrieval and summary endpoints beneath
+ * {@code /accounts/{number}}.</p>
+ * */
 @RestController
 @RequestMapping("/accounts")
 public class TransactionController {
 
     private final TransactionHistoryService service;
 
+    /**
+     * Creates a transaction controller with the transaction history service.
+     * @param service service used to retrieve transaction history and summaries
+     */
     public TransactionController(TransactionHistoryService service) {
         this.service = service;
     }
@@ -36,11 +42,10 @@ public class TransactionController {
             @RequestParam(required = false) String minAmount,
             @RequestParam(required = false) String maxAmount
     ) {
-        Sort.Direction sortDirection = Sort.Direction.fromString(direction);
 
         return service.getTransactions(
                         number,
-                        PageRequest.of(page, size, Sort.by(sortDirection, sortBy)),
+                        TransactionPageRequestFactory.create(page, size, sortBy, direction),
                         type != null ? TransactionType.valueOf(type.toUpperCase()) : null,
                         from,
                         to,
