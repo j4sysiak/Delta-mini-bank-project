@@ -1,13 +1,14 @@
 package com.delta.bank.domain;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.SqlParameterValue;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.Objects;
+
 
 /**
  * Repository odpowiedzialny za agregowanie danych transakcyjnych konta bankowego.
@@ -16,44 +17,48 @@ import java.util.Objects;
 @Repository
 public class TransactionSummaryRepository {
 
-    private final JdbcTemplate jdbcTemplate;
+    private final NamedParameterJdbcTemplate  jdbcTemplate;
 
-    public TransactionSummaryRepository(JdbcTemplate jdbcTemplate) {
+    public TransactionSummaryRepository(NamedParameterJdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
 
     public TransactionSummaryTotals summarize(
             String accountNumber, LocalDateTime from, LocalDateTime to) {
 
-        // Jeśli from jest null, przekazuje null.
-        // W przeciwnym razie konwertuje LocalDateTime na java.sql.Timestamp.
-        // java.sql.Timestamp to klasa używana do reprezentowania znacznika czasu w bazach danych SQL.
-        var fromParameter = new SqlParameterValue(
-                Types.TIMESTAMP, from == null ? null : Timestamp.valueOf(from));
+        StringBuilder sql = new StringBuilder("""
+            SELECT COUNT(*) AS transaction_count,
+                   COALESCE(SUM(amount) FILTER (WHERE type = 'DEPOSIT'), 0)
+                       AS total_deposits,
+                   COALESCE(SUM(amount) FILTER (WHERE type = 'WITHDRAW'), 0)
+                       AS total_withdrawals
+            FROM bank_transactions
+            WHERE account_number = :accountNumber
+            """);
 
-        var toParameter = new SqlParameterValue(
-                Types.TIMESTAMP, to == null ? null : Timestamp.valueOf(to));
+        MapSqlParameterSource parameters = new MapSqlParameterSource()
+                .addValue("accountNumber", accountNumber);
+
+        if (from != null) {
+            sql.append(" AND created_at >= :from");
+            parameters.addValue(
+                    "from", Timestamp.valueOf(from), Types.TIMESTAMP);
+        }
+
+        if (to != null) {
+            sql.append(" AND created_at <= :to");
+            parameters.addValue(
+                    "to", Timestamp.valueOf(to), Types.TIMESTAMP);
+        }
 
         return Objects.requireNonNull(jdbcTemplate.queryForObject(
-                """
-                SELECT COUNT(*) AS transaction_count,
-                       COALESCE(SUM(amount) FILTER (WHERE type = 'DEPOSIT'), 0)
-                           AS total_deposits,
-                       COALESCE(SUM(amount) FILTER (WHERE type = 'WITHDRAW'), 0)
-                           AS total_withdrawals
-                FROM bank_transactions
-                WHERE account_number = ?
-                  AND (CAST(? AS timestamp) IS NULL
-                       OR created_at >= CAST(? AS timestamp))
-                  AND (CAST(? AS timestamp) IS NULL
-                       OR created_at <= CAST(? AS timestamp))
-                """,
+                sql.toString(),
+                parameters,
                 (rs, rowNum) -> new TransactionSummaryTotals(
                         rs.getLong("transaction_count"),
                         rs.getBigDecimal("total_deposits"),
                         rs.getBigDecimal("total_withdrawals")
-                ),
-                accountNumber, fromParameter, fromParameter, toParameter, toParameter
+                )
         ));
     }
 }
