@@ -9,19 +9,23 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import java.time.format.DateTimeParseException;
+import com.delta.bank.domain.TransactionSummaryRepository;
+import com.delta.bank.domain.TransactionSummaryTotals;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Service
 public class TransactionHistoryService {
 
     private final AccountTransactionRepository repository;
+    private final TransactionSummaryRepository summaryRepository;
 
-    public TransactionHistoryService(AccountTransactionRepository repository) {
-
+    public TransactionHistoryService(
+            AccountTransactionRepository repository,
+            TransactionSummaryRepository summaryRepository) {
         this.repository = repository;
+        this.summaryRepository = summaryRepository;
     }
 
     public Page<AccountTransactionEntity> getTransactions(String accountNumber,
@@ -52,98 +56,28 @@ public class TransactionHistoryService {
         return repository.findAll(specification, pageable);
     }
 
-    /*
-    public Page<AccountTransactionEntity> getTransactions(String accountNumber,
-                                                          Pageable pageable,
-                                                          TransactionType type,
-                                                          String from,
-                                                          String to,
-                                                          String minAmount,
-                                                          String maxAmount) {
-        LocalDateTime fromDate = from == null ? null : LocalDateTime.parse(from);
-        LocalDateTime toDate = to == null ? null : LocalDateTime.parse(to);
-        BigDecimal min = minAmount == null ? null : new BigDecimal(minAmount);
-        BigDecimal max = maxAmount == null ? null : new BigDecimal(maxAmount);
-
-        if (type == null && fromDate == null && toDate == null && min == null && max == null) {
-            return repository.findByAccountNumberOrderByCreatedAtDesc(accountNumber, pageable);
-        }
-
-        if (type != null && fromDate == null && toDate == null && min == null && max == null) {
-            return repository.findByAccountNumberAndTypeOrderByCreatedAtDesc(accountNumber, type, pageable);
-        }
-
-        if (type == null && fromDate != null && toDate != null && min == null && max == null) {
-            return repository.findByAccountNumberAndCreatedAtBetweenOrderByCreatedAtDesc(
-                    accountNumber, fromDate, toDate, pageable
-            );
-        }
-
-        if (type != null && fromDate != null && toDate != null && min == null && max == null) {
-            return repository.findByAccountNumberAndTypeAndCreatedAtBetweenOrderByCreatedAtDesc(
-                    accountNumber, type, fromDate, toDate, pageable
-            );
-        }
-
-        if (type == null && fromDate == null && toDate == null) {
-            return repository.findByAccountNumberAndAmountBetweenOrderByCreatedAtDesc(
-                    accountNumber, min, max, pageable
-            );
-        }
-
-        if (type != null && fromDate == null && toDate == null) {
-            return repository.findByAccountNumberAndTypeAndAmountBetweenOrderByCreatedAtDesc(
-                    accountNumber, type, min, max, pageable
-            );
-        }
-
-        if (type == null) {
-            return repository.findByAccountNumberAndCreatedAtBetweenAndAmountBetweenOrderByCreatedAtDesc(
-                    accountNumber, fromDate, toDate, min, max, pageable
-            );
-        }
-
-        return repository.findByAccountNumberAndTypeAndCreatedAtBetweenAndAmountBetweenOrderByCreatedAtDesc(
-                accountNumber, type, fromDate, toDate, min, max, pageable
-        );
-    }
-
+    /**
+     * Zwraca podsumowanie transakcji dla danego konta w określonym przedziale czasu.
+     *
+     * @param accountNumber numer konta
+     * @param from          początek przedziału czasu (w formacie ISO 8601)
+     * @param to            koniec przedziału czasu (w formacie ISO 8601)
+     * @return obiekt TransactionSummaryResponse zawierający liczbę transakcji, sumę depozytów, sumę wypłat i saldo netto
      */
-
     public TransactionSummaryResponse getSummary(String accountNumber, String from, String to) {
         LocalDateTime fromDate = parseDateTime(from, "from");
         LocalDateTime toDate = parseDateTime(to, "to");
         validateDateRange(fromDate, toDate);
 
-        var specification = AccountTransactionSpecifications.forHistory(
-                accountNumber,
-                null,
-                fromDate,
-                toDate,
-                null,
-                null
-        );
-
-        List<AccountTransactionEntity> transactions =
-                repository.findAll(specification, Pageable.unpaged()).getContent();
-
-        BigDecimal totalDeposits = BigDecimal.ZERO;
-        BigDecimal totalWithdrawals = BigDecimal.ZERO;
-
-        for (AccountTransactionEntity tx : transactions) {
-            if (tx.getType() == TransactionType.DEPOSIT) {
-                totalDeposits = totalDeposits.add(tx.getAmount());
-            } else if (tx.getType() == TransactionType.WITHDRAW) {
-                totalWithdrawals = totalWithdrawals.add(tx.getAmount());
-            }
-        }
+        TransactionSummaryTotals totals = summaryRepository.summarize(
+                accountNumber, fromDate, toDate);
 
         return new TransactionSummaryResponse(
                 accountNumber,
-                transactions.size(),
-                totalDeposits,
-                totalWithdrawals,
-                totalDeposits.subtract(totalWithdrawals)
+                Math.toIntExact(totals.transactionCount()),
+                totals.totalDeposits(),
+                totals.totalWithdrawals(),
+                totals.totalDeposits().subtract(totals.totalWithdrawals())
         );
     }
 

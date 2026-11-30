@@ -5,7 +5,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -65,59 +64,4 @@ public interface AccountTransactionRepository
             String accountNumber,
             TransactionType type
     );
-
-    //Usuwam  te metody, bo nie są używane w kodzie źródłowym.
-    //Zamiast nich używamy metody `findAll(Specification, Pageable)` z JpaSpecificationExecutor.
-/*
-    Page<AccountTransactionEntity> findByAccountNumberAndTypeOrderByCreatedAtDesc(
-            String accountNumber,
-            TransactionType type,
-            Pageable pageable
-    );
-
-
-    Page<AccountTransactionEntity> findByAccountNumberAndTypeAndCreatedAtBetweenOrderByCreatedAtDesc(
-            String accountNumber,
-            TransactionType type,
-            LocalDateTime from,
-            LocalDateTime to,
-            Pageable pageable
-    );
-
-    Page<AccountTransactionEntity> findByAccountNumberAndAmountBetweenOrderByCreatedAtDesc(
-            String accountNumber,
-            BigDecimal minAmount,
-            BigDecimal maxAmount,
-            Pageable pageable
-    );
-
-    Page<AccountTransactionEntity> findByAccountNumberAndTypeAndAmountBetweenOrderByCreatedAtDesc(
-            String accountNumber,
-            TransactionType type,
-            BigDecimal minAmount,
-            BigDecimal maxAmount,
-            Pageable pageable
-    );
-
-    Page<AccountTransactionEntity> findByAccountNumberAndCreatedAtBetweenAndAmountBetweenOrderByCreatedAtDesc(
-            String accountNumber,
-            LocalDateTime from,
-            LocalDateTime to,
-            BigDecimal minAmount,
-            BigDecimal maxAmount,
-            Pageable pageable
-    );
-
-    // Ta metoda filtruje transakcje po typie, przedziale dat i przedziale kwot.
-    Page<AccountTransactionEntity> findByAccountNumberAndTypeAndCreatedAtBetweenAndAmountBetweenOrderByCreatedAtDesc(
-            String accountNumber,
-            TransactionType type,
-            LocalDateTime from,
-            LocalDateTime to,
-            BigDecimal minAmount,
-            BigDecimal maxAmount,
-            Pageable pageable
-    );
-
-     */
 }

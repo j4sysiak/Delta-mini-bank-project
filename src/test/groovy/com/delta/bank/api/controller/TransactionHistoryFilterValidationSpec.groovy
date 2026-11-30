@@ -16,6 +16,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
+import com.delta.bank.domain.TransactionSummaryRepository
+import com.delta.bank.domain.TransactionSummaryTotals
+import java.time.LocalDateTime
+
 @WebMvcTest(controllers = TransactionController)
 @ContextConfiguration(classes = [
         TransactionController, GlobalExceptionHandler, TransactionHistoryService
@@ -27,6 +31,9 @@ class TransactionHistoryFilterValidationSpec extends spock.lang.Specification {
 
     @SpringBean
     AccountTransactionRepository repository = Mock()
+
+    @SpringBean
+    TransactionSummaryRepository summaryRepository = Mock()
 
     @Unroll
     def "odrzuca nieprawidłowy parametr #parameter dla #endpoint przed odczytem z repozytorium"() {
@@ -61,6 +68,7 @@ class TransactionHistoryFilterValidationSpec extends spock.lang.Specification {
                         .param("to", "2025-01-01T00:00:00"))
 
         then:
+        0 * summaryRepository._
         0 * repository._
         response.andExpect(status().isBadRequest())
                 .andExpect(jsonPath('$.errorCode').value("INVALID_REQUEST"))
@@ -78,6 +86,7 @@ class TransactionHistoryFilterValidationSpec extends spock.lang.Specification {
 
         then:
         0 * repository._
+        0 * summaryRepository._
         response.andExpect(status().isBadRequest())
                 .andExpect(jsonPath('$.errorCode').value("INVALID_REQUEST"))
                 .andExpect(jsonPath('$.message')
@@ -101,12 +110,15 @@ class TransactionHistoryFilterValidationSpec extends spock.lang.Specification {
 
     def "summary nadal akceptuje pojedynczą dolną granicę daty"() {
         when:
-        def response = mockMvc.perform(get("/accounts/PLN-1/summary")
-                .param("from", "2025-01-01T00:00:00"))
+        def response = mockMvc.perform(get("/accounts/PLN-1/summary") // leci do kontrolera TransactionController.getSummary(), który wywołuje metodę summaryRepository.summarize z null jako toDate
+                .param("from", "2025-01-01T00:00:00"))  // to odpala metodę summaryRepository.summarize z null jako toDate
 
         then:
-        1 * repository.findAll(_ as Specification, _ as Pageable) >> Page.empty()
-        0 * repository._
+        1 * summaryRepository.summarize(
+                "PLN-1", LocalDateTime.parse("2025-01-01T00:00:00"), null) >>
+                new TransactionSummaryTotals(0L, BigDecimal.ZERO, BigDecimal.ZERO)
+        0 * repository._  // Sprawdza, że nie wywołano żadnej metody na mocku repository, co oznacza, że kontroler nie próbował pobierać transakcji z repozytorium.
+        0 * summaryRepository._  // Sprawdza, że nie wywołano żadnej innej metody na mocku summaryRepository, co oznacza, że kontroler nie próbował wykonywać innych operacji na repozytorium podsumowań.
         response.andExpect(status().isOk())
                 .andExpect(jsonPath('$.transactionCount').value(0))
     }
