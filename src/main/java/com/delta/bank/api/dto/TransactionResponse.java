@@ -16,6 +16,7 @@ W tym przypadku jest to typ "record" w Javie bardzo dobrze pasuje do DTO, bo daj
  - zwięzłą definicję,
  - automatycznie wygenerowane accessory, equals(), hashCode() i toString().
 * */
+// DTO (Data Transfer Object) reprezentujący odpowiedź API dla pojedynczej transakcji konta.
 public record TransactionResponse(
         Long id,
         String accountNumber,

@@ -4,8 +4,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -64,4 +67,25 @@ public interface AccountTransactionRepository
             String accountNumber,
             TransactionType type
     );
+
+
+    List<AccountTransactionEntity>
+    findByAccountNumberOrderByCreatedAtDescIdDesc(String accountNumber, Pageable pageable);
+
+
+    @Query("""
+       select tx
+       from AccountTransactionEntity tx
+       where tx.accountNumber = :accountNumber
+         and (
+              tx.createdAt < :cursorCreatedAt
+              or (tx.createdAt = :cursorCreatedAt and tx.id < :cursorId)
+         )
+       order by tx.createdAt desc, tx.id desc
+       """)
+    List<AccountTransactionEntity> findAfterCursor(
+            @Param("accountNumber") String accountNumber,
+            @Param("cursorCreatedAt") LocalDateTime cursorCreatedAt,
+            @Param("cursorId") Long cursorId,
+            Pageable pageable);
 }

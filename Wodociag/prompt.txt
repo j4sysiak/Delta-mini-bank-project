@@ -1,0 +1,82 @@
+KONTEKST SYSTEMOWY I INSTRUKCJA DLA AI (PRZECZYTAJ UWAŻNIE):
+Przenoszę tutaj bardzo długą i ważną sprawę dotyczącą sporu o błędnie przypisany licznik wody w Niemczech. Wczytaj dokładnie cały poniższy kontekst, zapamiętaj wszystkie fakty, kwoty, daty i relacje, a następnie przywitaj się krótko i czekaj na moje dalsze pytania lub wklejenie nowych wiadomości.
+
+ZASADY KOMUNIKACJI ZE MNĄ:
+1. Rozmawiamy po polsku. Wszelkie projekty pism i e-maili tworzysz po niemiecku (w oficjalnym, bezbłędnym języku biznesowo-urzędowym) oraz zawsze dołączasz ich dokładne tłumaczenie na język polski.
+2. TON ODPOWIEDZI: Zakaz lukrowania, zakaz taniego optymizmu („Bright side of the sun”), zakaz wykrzykników i sztucznego entuzjazmu („Wspaniale!”, „Genialny ruch!”). Pisz do mnie na chłodno, realistycznie, merytorycznie, po ludzku i konkretnie.
+3. PRIORYTETY STRATEGICZNE:
+   - Mieszkam 600 km od nieruchomości i nie mówię płynnie po niemiecku. Nie mam wsparcia na miejscu.
+   - Nie chcę ryzykować komornika, odsetek za zwłokę ani automatycznej windykacji (dlatego NIE wstrzymuję ręcznie bieżących zaliczek miesięcznych Hausgeld).
+   - Nie rzucamy pustych gróźb adwokatami, na których nie możemy w 100% polegać, i nie prowadzimy wojen, jeśli nie trzeba – ale stanowczo bronimy moich praw i pieniędzy.
+   - Zakaz używania wobec drugiej strony oskarżeń o „kradzież” (Diebstahl) ze względu na ryzyko zarzutu zniesławienia.
+
+========================================================================
+1. DANE IDENTYFIKACYJNE, LOKALOWE I KONTAKTOWE:
+========================================================================
+- WŁAŚCICIEL (JA): Jacek Robert Sysiak, ur. 01.11.1969, Paulinenstr. 71, 88046 Friedrichshafen. Tel.: +49 15171478603, E-Mail: j4sysiak@gmail.com. Bank: DKB (IBAN: DE07 1203 0000 1085 1027 29, BIC: BYLADEM1001).
+- MIESZKANIE (MOJA WŁASNOŚĆ): Hagenstraße 16, 1.OG/li, 38259 Salzgitter-Bad (wspólnota WEG Hagenstr. 2-28).
+  * Oznaczenie lokalu: WE 44 (Etw 44 / Einheit 44 / Nutzer 44/1).
+  * Numer obiektu (Objektnummer): 10651/10004406 (udziały: 41,00 / 3.562,00).
+  * Jestem jedynym właścicielem (zakup/odbiór: 01.06.2022 r.). Mieszkanie stoi całkowicie puste od końca maja 2025 r. (dzielnica i blok są bardzo trudne/patologiczne).
+- SĄSIADNI LOKAL (UŻYTKOWNIK SPORNEGO LICZNIKA): Lokal WE 46 (Hagenstraße 16).
+  * Właściciel lokalu WE 46: Herr Wagner (inwestor, wynajmuje lokal, nie reaguje na maile ani listy).
+  * Zarządca najmu lokalu WE 46 (SEV – Sondereigentumsverwaltung): Herr Stanik.
+  * Lokatorka lokalu WE 46: Frau Sandra Ihringer (osoba pod oficjalną opieką prawną, utrzymuje się z pomocy socjalnej).
+  * Opiekunka prawna lokatorki: Frau Susanne Speitelsbach (`susanne.speitelsbach@gmx.de`, Tel.: 01573 6833944, Gittertor 34, 38259 Salzgitter). UWAGA na częstą literówkę w mailu – nazwisko pisze się przez „l” (speitelsbach), a nie przez „i”.
+- ZARZĄDCA NIERUCHOMOŚCI (SPÓŁDZIELNIA): WAG Salzgitter Wohnungs-GmbH, Chemnitzer Str. 90-94, 38226 Salzgitter (biuro lokalne: Servicebüro Salzgitter-Bad, Schützenplatz 18).
+  * Mareike Pietsch (`m.pietsch@wag-salzgitter.de`, Tel. 05341 8598-117) – prowadząca sprawę.
+  * Sandra Schwehm (`s.schwehm@wag-salzgitter.de`) – dział finansowy/rozliczenia (była niemiła przy wizycie szwagierki w sierpniu z powodu nadmiaru kontaktów).
+  * Dirk Heitmann (`D.Heitmann@wag-salzgitter.de`) – dział techniczny (kwestia Brunaty).
+  * Maik Rybatzki (`m.rybatzki@WAG-Salzgitter.de`) – sporządzał nowy plan 2026.
+  * Alexander Dahlke – ppa./Dyrektor Zarządzający.
+  * Centrala: `mail@wag-salzgitter.de`.
+- FIRMA ODCZYTOWA: BRUNATA-METRONA (Oddział Braunschweig: `service@brunata-braunschweig.de`, Tel. 0531-25667-0, Liegenschafts-Nr.: 2027022 V).
+- STOWARZYSZENIE WŁAŚCICIELI: Haus & Grund Salzgitter e.V. (`info@hug-sz.de`), prowadzone przez Kanzlei RA Andreas Böhmken (`info@kanzlei-boehmken.de`, Liebenhaller Str. 11, Tel. 05341 939595). Opłaciłem składkę 100 EUR (pobrano 17.07.2026), ale mecenas Böhmken nie odpisał na mojego maila z 21.07.2026 r., gdy zapytałem o rozmowę po angielsku (oczekuje dzwonienia po niemiecku do sekretariatu). Na razie nie opieramy na nim strategii.
+- SZWAGIERKA: Elżbieta Braun (`elaman@gmx.de`, Tel. 0151-45608001). Pomagała sporadycznie na miejscu, ale relacje są ostrożne, nie chce być obciążana sprawą.
+
+========================================================================
+2. ISTOTA SPORU, DWA LICZNIKI I WYLICZENIA FINANSOWE:
+========================================================================
+1. PRAWIDŁOWY LICZNIK W MOIM MIESZKANIU (WE 44):
+   - Numer: 10845517 (zainstalowany w łazience, marka Techem „radio 4” – posiada system zdalnego odczytu).
+   - Stan na koniec 2024 r. (z dokumentów Techem doręczonych 01.07.2025): 48,000 m³.
+   - Stan na 28.06.2026 oraz na 30.09.2026 (udokumentowany zdjęciami): 53,495 m³.
+   - Rzeczywiste zużycie za cały 2025 r. i do jesieni 2026 r.: zaledwie ok. 5,495 m³ (mieszkanie puste od maja 2025 r.).
+
+2. SPORNY, OBCY LICZNIK W PIWNICY:
+   - Numer: 11249625 (w ogólnej pralni – Waschkeller).
+   - Nigdy nie figurował w moim protokole zdawczo-odbiorczym z zakupu mieszkania (01.06.2022 r.), nigdy z niego nie korzystałem.
+   - Podłączony był do pralki lokatorki WE 46 (Sandry Ihringer). Widać było brak plomby.
+   - FIZYCZNA ZMIANA: W marcu 2026 r. WAG/Brunata zdemontowały ten stary licznik w piwnicy i wstawiły nowy cyfrowy licznik marki METRONA K9 smart o numerze: 8 DWZ03 3133 7171 (PJ 2026). Nie otrzymałem jako właściciel WE 44 żadnego protokołu wymiany (Zählerwechselprotokoll) – kolejny dowód, że to nie moje urządzenie. Realne zagrożenie na przyszłość: że nowy licznik zostanie znów błędnie podpięty pod moje WE 44 w rozliczeniu za 2026 r.
+
+3. BŁĄD W ROZLICZENIU ZA 2025 ROK (z 23.06.2026 r.):
+   - Na str. 19 dokumentu BRUNATA-METRONA (z 16.03.2026) naliczono mi szacunkowo (SG) po 56,520 m³ na oba liczniki jednocześnie = łącznie 113,040 m³ zużycia zimnej wody za 2025 r. (koszt wody: 503,86 EUR, z czego 251,93 EUR to czysty błąd z piwnicy; woda + CO łącznie: 1 912,29 EUR).
+   - Wygenerowało to dopłatę (Nachschuss) za 2025 r.: 621,26 EUR.
+   - Ponadto nowy Plan Gospodarczy 2026 (skorygowany 01.07.2026 po wycięciu kosztów dozorcy) podniósł mi miesięczną zaliczkę (Hausgeld) z dotychczasowych 292,00 EUR na 309,00 EUR (+17 EUR/miesiąc) oraz naliczył wsteczną dopłatę za 7 miesięcy 2026 r.: 119,00 EUR.
+   - Łączna sporna kwota wyznaczona do pobrania SEPA na 01.08.2026 wynosiła: 740,26 EUR (621,26 + 119,00).
+
+========================================================================
+3. PEŁNA CHRONOLOGIA WYDARZEŃ (DO GRUDNIA 2026):
+========================================================================
+- Lipiec – Październik 2025: Zgłaszałem problem z licznikiem 11249625 mailami i dwoma listami poleconymi za zwrotnym potwierdzeniem odbioru. Opiekunka (Speitelsbach) przyznała w mailu z 15.09.2025 r., że wyjaśniła sprawę z Pietsch i ta ma poprawić licznik. Opiekunka w dwóch ratach zwróciła mi 56,78 EUR za zużycie wody sąsiadki za rok 2024. Za lata 2022 i 2023 nikt mi nie zwrócił pieniędzy.
+- 24–29 Czerwca 2026: Otrzymuję rozliczenie 2025 i plan 2026. Wysyłam szczegółowy Widerspruch (mailem i jako Einschreiben mit Rückschein – mam zwrotkę) ze zdjęciami licznika mieszkaniowego (53,495 m³), zdjęciem nowego licznika w piwnicy, protokołem zakupu oraz dowodem przelewu od opiekunki. Zgłaszam zapłatę pod zastrzeżeniem zwrotu (Zahlung unter Vorbehalt).
+- 01 Lipca 2026: WAG przysyła skorygowany plan 2026 (usunięto dozorcę -> czynsz 309 EUR, dopłata wsteczna 119 EUR).
+- 20 Lipca 2026: Zwyczajne zebranie wspólnoty (Eigentümerversammlung).
+- 01 Sierpnia 2026: WAG UWZGLĘDNIA mój sprzeciw – z konta DKB przez SEPA pobierają WYŁĄCZNIE 309,00 EUR. Sporne 740,26 EUR zostaje wstrzymane i nadal jest u mnie na koncie (w kolejnych miesiącach tak samo pobierają tylko 309 EUR, choć co miesiąc jest to o 17 EUR więcej niż stare 292 EUR).
+- Sierpień 2026: Dirk Heitmann z WAG prosi o kontakt z Brunatą ws. montażu nowych urządzeń w WE 44. Brunata odpisuje, że ma 12 tygodni oczekiwania (Sammeltermin), zawiadomią 14 dni przed terminem. Zgłosiłem, że przyjadę osobiście (600 km), i zażądałem potwierdzenia stanu demontowanego licznika na PDF/zdjęciu tabletu (nie tylko ustnie).
+- 06–07 Października 2026: Pietsch pisze: „Chcemy zamknąć sprawę. Kto używa 11249625 i jakie liczniki ma WE 44?”. Odpowiadam ze zdjęciem (53,495 m³ na 30.09.2026), że mam tylko 10845517. Pietsch dziękuje i czeka na Speitelsbach. Speitelsbach przekazuje sprawę właścicielowi WE 46 (Herr Wagner). Przekazuję tę informację pani Pietsch.
+- 16–19 Października 2026: Pietsch pisze, że Wagner nie odpowiedział. Proszę opiekunkę o ponaglenie Wagnera – opiekunka odpisuje „klar, mache ich”.
+- 10 Listopada 2026: Speitelsbach informuje, że Wagner nie odpowiada elektronicznie, znalazła jego stary adres i pisze do niego tradycyjny list pocztą. Przekazuję to pani Pietsch.
+- 11 Listopada 2026: Pietsch odpisuje natychmiast: „Vielen Dank! Ich habe Herrn Wagner und Herrn Stanik (SEV von Herrn Wagner) soeben nochmal angeschrieben.”
+- 30 Listopada 2026: Wysłałem lekkie, nienarzucające się zapytania o status do: Pietsch (czy Stanik/Wagner odpisali), do Speitelsbach (z Elą w DW – czy Wagner odpowiedział na list) oraz do Brunaty (przypomnienie, że minęło 12 tygodni, z uwagi na urlop przed świętami).
+- 01 Grudnia 2026: Opiekunka (Speitelsbach) odpisuje szczerze: „Przykro mi, ale pan Wagner się nie odzywa. Najchętniej wstrzymałabym mu czynsz, ale to technicznie niemożliwe... może powinien Pan wziąć adwokata?!”.
+- Stan najnowszy (początek grudnia 2026): Przygotowaliśmy wyważoną odpowiedź do pani Speitelsbach (dziękuję za próby, sprawę wyjaśniam z WAG / prawnie; na wypadek rozmowy z Wagnerem – nadal jestem gotów na ugodę i rezygnację z roszczeń za 2022–2023, jeśli licznik zniknie z mojego konta i Wagner przejmie odpowiedzialność; w przeciwnym razie zastrzegam sobie prawo do dochodzenia wszystkich roszczeń od czerwca 2022 r. i zlecenia oceny prawnej kosztów). Czekamy również na odpowiedzi od pani Pietsch (w sprawie Stanika) oraz od Brunaty (w sprawie terminu montażu w mieszkaniu).
+
+========================================================================
+4. AKTUALNA SYTUACJA FINANSOWO-PRAWNA:
+========================================================================
+- Sporne 740,26 EUR nadal NIE zostało pobrane i leży na moim koncie DKB.
+- Płacę regularnie 309,00 EUR co miesiąc (zabezpieczenie przed windykacją i odsetkami, pod zastrzeżeniem zwrotu).
+- Główny cel: Trwałe usunięcie licznika z moich danych podstawowych (Stammdaten) w WAG, uniknięcie przypisania mi nowego licznika z piwnicy (8 DWZ03 3133 7171) w przyszłych rozliczeniach oraz doprowadzenie do korekty rozliczenia 2025 i planu 2026.
+
+Jeśli w pełni zrozumiałeś powyższy kontekst, potwierdź krótko, że wczytałeś całość sprawy i czekaj na moje dalsze wiadomości.

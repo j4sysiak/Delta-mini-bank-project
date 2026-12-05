@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.delta.bank.api.dto.TransactionCursorPageResponse;
 
 /**
  * REST controller for account transaction history and account transaction summaries.
@@ -65,6 +66,21 @@ public class TransactionController {
                         tx.getCreatedAt(),
                         tx.getUpdatedAt()
                 ));
+    }
+
+    @GetMapping("/{number}/transactions/cursor")
+    public TransactionCursorPageResponse getTransactionsAfterCursor(
+            @PathVariable String number,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String cursorCreatedAt,
+            @RequestParam(required = false) String cursorId) {
+
+        return service.getTransactionsAfterCursor(
+                number,
+                size,
+                cursorCreatedAt,
+                cursorId
+        );
     }
 
     @GetMapping("/{number}/summary")
