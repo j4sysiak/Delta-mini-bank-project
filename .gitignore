@@ -8,6 +8,7 @@ nbproject/
 build/
 out/
 .gradle/
+Wodociag/
 
 # Pliki systemowe
 .DS_Store
