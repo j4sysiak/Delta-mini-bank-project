@@ -4,6 +4,7 @@
 
 W Labie 62 utworzyłeś endpoint historii z paginacją kursorową:
 
+
 ```text
 GET /accounts/{number}/transactions/cursor
 ```

@@ -5,10 +5,14 @@ import com.delta.bank.api.dto.TransactionCursorPageResponse;
 import com.delta.bank.api.dto.TransactionResponse;
 import com.delta.bank.api.dto.TransactionSummaryResponse;
 import com.delta.bank.domain.*;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -117,10 +121,26 @@ public class TransactionHistoryService {
     }
 
     public TransactionCursorPageResponse getTransactionsAfterCursor(
-            String accountNumber,
-            int size,
-            String cursorCreatedAt,
-            String cursorId) {
+            @Parameter(description = "Account number", example = "PLN-1")
+            @PathVariable String accountNumber,
+
+            @Parameter(
+                    description = "Maximum number of returned transactions",
+                    schema = @Schema(minimum = "1", maximum = "100")
+            )
+            @RequestParam(defaultValue = "20") int size,
+
+            @Parameter(
+                    description = "Timestamp from nextCursor; provide together with cursorId",
+                    example = "2025-01-01T10:00:00"
+            )
+            @RequestParam(required = false) String cursorCreatedAt,
+
+            @Parameter(
+                    description = "Positive id from nextCursor; provide together with cursorCreatedAt",
+                    example = "42"
+            )
+            @RequestParam(required = false) String cursorId) {
 
         if (size < 1 || size > 100) {
             throw new IllegalArgumentException("size must be between 1 and 100");

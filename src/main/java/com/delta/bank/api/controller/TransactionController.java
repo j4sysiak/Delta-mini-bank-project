@@ -12,11 +12,21 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.delta.bank.api.dto.TransactionCursorPageResponse;
 
+import com.delta.bank.api.exception.ErrorResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /**
  * REST controller for account transaction history and account transaction summaries.
  * <p>Exposes transaction retrieval and summary endpoints beneath
  * {@code /accounts/{number}}.</p>
  * */
+@Tag(name = "Transaction history")
 @RestController
 @RequestMapping("/accounts")
 public class TransactionController {
@@ -68,11 +78,58 @@ public class TransactionController {
                 ));
     }
 
+    //doc do Swaggera
+    @Operation(
+            summary = "Get transaction history using a cursor",
+            description = "Returns transactions ordered by createdAt descending and id descending. "
+                    + "For the next page, send both cursorCreatedAt and cursorId "
+                    + "from the previous response's nextCursor. "
+                    + "When hasNext is false, nextCursor is null."
+    )
+    //doc do Swaggera
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "A page of transactions",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = TransactionCursorPageResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid size or cursor parameters",
+                    content = @Content(
+                            mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class)
+                    )
+            )
+    })
     @GetMapping("/{number}/transactions/cursor")
-    public TransactionCursorPageResponse getTransactionsAfterCursor(
+    public TransactionCursorPageResponse getTransactionsAfterCursor (
+            @Parameter(description = "Account number", example = "PLN-1")
             @PathVariable String number,
+
+            @Parameter(
+                    description = "Maximum number of returned transactions",
+                    schema = @Schema(
+                            type = "integer",
+                            format = "int32",
+                            minimum = "1",
+                            maximum = "100",
+                            defaultValue = "20"
+                    )
+            )
             @RequestParam(defaultValue = "20") int size,
+
+            @Parameter(
+                    description = "Timestamp from nextCursor; provide together with cursorId",
+                    example = "2025-01-01T10:00:00")
             @RequestParam(required = false) String cursorCreatedAt,
+
+            @Parameter(
+                    description = "Positive id from nextCursor; provide together with cursorCreatedAt",
+                    example = "42")
             @RequestParam(required = false) String cursorId) {
 
         return service.getTransactionsAfterCursor(
