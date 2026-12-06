@@ -82,8 +82,7 @@ public class TransactionController {
     @Operation(
             summary = "Get transaction history using a cursor",
             description = "Returns transactions ordered by createdAt descending and id descending. "
-                    + "For the next page, send both cursorCreatedAt and cursorId "
-                    + "from the previous response's nextCursor. "
+                    + "For the next page, send the previous response's nextCursor as cursor. "
                     + "When hasNext is false, nextCursor is null."
     )
     //doc do Swaggera
@@ -106,7 +105,7 @@ public class TransactionController {
             )
     })
     @GetMapping("/{number}/transactions/cursor")
-    public TransactionCursorPageResponse getTransactionsAfterCursor (
+    public TransactionCursorPageResponse getTransactionsAfterCursor(
             @Parameter(description = "Account number", example = "PLN-1")
             @PathVariable String number,
 
@@ -122,22 +121,10 @@ public class TransactionController {
             )
             @RequestParam(defaultValue = "20") int size,
 
-            @Parameter(
-                    description = "Timestamp from nextCursor; provide together with cursorId",
-                    example = "2025-01-01T10:00:00")
-            @RequestParam(required = false) String cursorCreatedAt,
+            @Parameter(description = "Opaque cursor token from the previous page")
+            @RequestParam(required = false) String cursor) {
 
-            @Parameter(
-                    description = "Positive id from nextCursor; provide together with cursorCreatedAt",
-                    example = "42")
-            @RequestParam(required = false) String cursorId) {
-
-        return service.getTransactionsAfterCursor(
-                number,
-                size,
-                cursorCreatedAt,
-                cursorId
-        );
+        return service.getTransactionsAfterCursor(number, size, cursor);
     }
 
     @GetMapping("/{number}/summary")

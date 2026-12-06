@@ -45,25 +45,40 @@ class TransactionOpenApiSpec extends BaseIntegrationSpec {
         //  Dzięki temu test może później sprawdzać parametry bezpośrednio, np. parameters.size.schema.minimum.
         def parameters = operation.parameters.collectEntries { [(it.name): it] }
 
+        def nextCursorSchema = document.components.schemas
+                .TransactionCursorPageResponse.properties.nextCursor
+
         then:
         operation.summary == "Get transaction history using a cursor"
         operation.tags.contains("Transaction history")
-        ["number", "size", "cursorCreatedAt", "cursorId"].every {
-            parameters.containsKey(it)
-        }
+
+        parameters.keySet() == (["number", "size", "cursor"] as Set)
+
         parameters.number["in"] == "path"
         parameters.number.required == true
+
+        parameters.size["in"] == "query"
+        parameters.size.schema.type == "integer"
         parameters.size.schema.minimum.toString() == "1"
         parameters.size.schema.maximum.toString() == "100"
         parameters.size.schema["default"].toString() == "20"
-        parameters.cursorCreatedAt.required != true
-        parameters.cursorId.required != true
-        operation.description.contains("both cursorCreatedAt and cursorId")
+
+        parameters.cursor["in"] == "query"
+        parameters.cursor.required != true
+        parameters.cursor.schema.type == "string"
+
+        operation.description.contains("nextCursor as cursor")
         operation.description.contains("nextCursor is null")
+
         operation.responses["200"].content["application/json"].schema['$ref']
                 .endsWith("/TransactionCursorPageResponse")
         operation.responses["400"].content["application/json"].schema['$ref']
                 .endsWith("/ErrorResponse")
+
+        nextCursorSchema.type == "string" ||
+                (nextCursorSchema.type instanceof Collection &&
+                        nextCursorSchema.type.contains("string"))
+        nextCursorSchema.description.toLowerCase().contains("token")
     }
 
     def "nieprawidłowe żądanie kursora naprawdę zwraca udokumentowany kształt błędu"() {

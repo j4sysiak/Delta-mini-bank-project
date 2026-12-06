@@ -4,6 +4,7 @@ import com.delta.bank.application.service.TransactionHistoryService
 import com.delta.bank.domain.AccountTransactionRepository
 import com.delta.bank.domain.TransactionSummaryRepository
 import com.delta.bank.domain.TransactionSummaryTotals
+import com.delta.bank.api.dto.TransactionCursorCodec
 import spock.lang.Specification
 
 class TransactionSummaryOverflowSpec extends Specification {
@@ -12,7 +13,8 @@ class TransactionSummaryOverflowSpec extends Specification {
         given:
         def historyRepository = Mock(AccountTransactionRepository)
         def summaryRepository = Mock(TransactionSummaryRepository)
-        def service = new TransactionHistoryService(historyRepository, summaryRepository)
+        def service = new TransactionHistoryService(
+                historyRepository, summaryRepository, new TransactionCursorCodec())
 
         when:
         service.getSummary("PLN-1", null, null)

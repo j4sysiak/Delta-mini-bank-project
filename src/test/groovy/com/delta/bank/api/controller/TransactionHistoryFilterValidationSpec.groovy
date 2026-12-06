@@ -10,6 +10,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.test.context.ContextConfiguration
 import org.springframework.test.web.servlet.MockMvc
+import com.delta.bank.api.dto.TransactionCursorCodec
 import spock.lang.Unroll
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
@@ -22,7 +23,10 @@ import java.time.LocalDateTime
 
 @WebMvcTest(controllers = TransactionController)
 @ContextConfiguration(classes = [
-        TransactionController, GlobalExceptionHandler, TransactionHistoryService
+        TransactionController,
+        GlobalExceptionHandler,
+        TransactionHistoryService,
+        TransactionCursorCodec
 ])
 class TransactionHistoryFilterValidationSpec extends spock.lang.Specification {
 

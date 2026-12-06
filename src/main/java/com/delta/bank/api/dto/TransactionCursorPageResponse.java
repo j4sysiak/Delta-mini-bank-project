@@ -12,8 +12,8 @@ public record TransactionCursorPageResponse(
         boolean hasNext,
 
         @Schema(
-                description = "Cursor for the next page; null when hasNext is false",
+                description = "Opaque cursor token for the next page; null when hasNext is false",
                 nullable = true
         )
-        TransactionCursor nextCursor
+        String nextCursor
 ) {}

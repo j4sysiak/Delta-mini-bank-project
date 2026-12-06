@@ -6,6 +6,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.test.web.servlet.MockMvc
 import spock.lang.Unroll
 
+import com.delta.bank.api.dto.TransactionCursorCodec
+import java.nio.charset.StandardCharsets
+import java.util.Base64
+
 import java.sql.Timestamp
 import java.time.LocalDateTime
 
@@ -88,44 +92,13 @@ class TransactionHistoryCursorSpec extends BaseIntegrationSpec {
     }
 
     def "przechodzi przez wszystkie strony bez pominięć i duplikatów"() {
+        given:
+        def codec = new TransactionCursorCodec()
+
         when:
-        def first = fetchPage(ACCOUNT, [size: "2"])  // parametr endpointu: `?size=2`
-
-        // `first.content[-1]` pobiera  ostatni element listy `content`  w Groovy — tutaj ostatnią transakcję z pierwszej strony.
-        // Ponieważ strona ma rozmiar `2`, będzie to `tie-b`.
-        // Dalej test porównuje z nią kursor, by sprawdzić, czy wskazuje właśnie ostatni rekord strony.
-        def firstLast = first.content[-1]
-
-        // firstCursor przyjmuje obiekt nextCursor z JSON-a pierwszej strony.
-        // Zatem firstCursor to kursor wskazujący ostatni rekord pierwszej strony (tie-b) i powinien mieć:
-        //  - firstCursor.createdAt — datę ostatniej transakcji,
-        //  - firstCursor.id — ID ostatniej transakcji.
-        //
-        // Ten kursor jest później używany do pobrania drugiej strony: [cursorCreatedAt: ..., cursorId: ...].
-        // Dzięki niemu druga strona zaczyna się od następnych pasujących rekordów zamiast od początku.
-        def firstCursor = first.nextCursor // first.nextCursor pochodzi z JSON-a i jest mapą (Map), zawierającą m.in. pola createdAt i id. W tym teście kursor powinien być niepusty..
-
-        // Przykładowo, jeśli transakcja `tie-b` ma ID 42, to żądanie zbudowane w tym fragmencie będzie wyglądało tak:
-        // GET /accounts/PLN-6201/transactions/cursor?size=2&cursorCreatedAt=2025-01-01T12:00:00&cursorId=42
-        // cursorCreatedAt i cursorId pochodzą z firstCursor, czyli wskazują ostatnią transakcję pierwszej strony.
-        // Rzeczywiste ID zależy od danych w bazie.
-        def second = fetchPage(ACCOUNT, [
-                size           : "2",
-                cursorCreatedAt: firstCursor.createdAt.toString(),
-                cursorId       : firstCursor.id.toString()
-        ])
-        // i tu się powtarza: pobieramy ostatni rekord drugiej strony i jego kursor, by pobrać trzecią stronę.
-        def secondLast = second.content[-1]
-        // i tu się też powtarza: pobieramy kursor z drugiej strony, by pobrać trzecią stronę.
-        def secondCursor = second.nextCursor
-
-        // a tu pobieramy trzecią stronę, używając kursora z drugiej strony.
-        // W tym przypadku powinniśmy dostać tylko jedną transakcję: "older-b".
-        def third = fetchPage(ACCOUNT, [
-                size           : "2",
-                cursorCreatedAt: secondCursor.createdAt.toString(),
-                cursorId       : secondCursor.id.toString()
-        ])
+        def first = fetchPage(ACCOUNT, [size: "2"])
+        def second = fetchPage(ACCOUNT, [size: "2", cursor: first.nextCursor])
+        def third = fetchPage(ACCOUNT, [size: "2", cursor: second.nextCursor])
 
         then:
         // Ta asercja sprawdza, czy opisy transakcji na pierwszej stronie mają dokładnie tę kolejność: tie-c, potem tie-b.
@@ -134,13 +107,13 @@ class TransactionHistoryCursorSpec extends BaseIntegrationSpec {
         first.content*.description == ["tie-c", "tie-b"]
 
         first.hasNext
-        firstCursor.createdAt == firstLast.createdAt
-        firstCursor.id.toString() == firstLast.id.toString()
+        first.nextCursor instanceof String
+        codec.decode(first.nextCursor).id() == first.content[-1].id
+        codec.decode(first.nextCursor).createdAt() == LocalDateTime.parse(first.content[-1].createdAt)
 
         second.content*.description == ["tie-a", "older-a"]
         second.hasNext
-        secondCursor.createdAt == secondLast.createdAt
-        secondCursor.id.toString() == secondLast.id.toString()
+        codec.decode(second.nextCursor).id() == second.content[-1].id
 
         third.content*.description == ["older-b"]
         !third.hasNext
@@ -149,9 +122,7 @@ class TransactionHistoryCursorSpec extends BaseIntegrationSpec {
         def allContent = first.content + second.content + third.content
         allContent*.description == ["tie-c", "tie-b", "tie-a", "older-a", "older-b"]
         allContent*.id.toSet().size() == 5
-        allContent.every { it.accountNumber == ACCOUNT }  // Closure typu predicate sprawdzający,
-                                                          // czy wszystkie transakcje mają numer konta równy ACCOUNT.
-                                                          // Zwraca true, jeśli wszystkie spełniają warunek.
+        allContent.every { it.accountNumber == ACCOUNT }
     }
 
     def "puste konto zwraca pustą stronę bez kursora"() {
@@ -178,18 +149,25 @@ class TransactionHistoryCursorSpec extends BaseIntegrationSpec {
         def body = new JsonSlurper().parseText(response.contentAsString) as Map
 
         then:
+        body.status == 400
         body.errorCode == "INVALID_REQUEST"
+        body.message
 
         where:
         parameters << [
                 [size: "0"],
                 [size: "101"],
-                [cursorCreatedAt: SAME_TIME],
-                [cursorId: "1"],
-                [cursorCreatedAt: "not-a-date", cursorId: "1"],
-                [cursorCreatedAt: SAME_TIME, cursorId: "abc"],
-                [cursorCreatedAt: SAME_TIME, cursorId: "0"],
-                [cursorCreatedAt: SAME_TIME, cursorId: "-1"]
+                [size: "abc"],
+                [cursor: "not-valid-base64!"],
+                [cursor: encodePayload("v2|2025-01-01T12:00:00|42")],
+                [cursor: encodePayload("v1|not-a-date|42")],
+                [cursor: encodePayload("v1|2025-01-01T12:00:00|0")]
         ]
+    }
+
+    private static String encodePayload(String payload) {
+        Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(payload.getBytes(StandardCharsets.UTF_8))
     }
 }
