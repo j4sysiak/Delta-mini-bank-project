@@ -12,3 +12,7 @@ spring:
 
   flyway:
     enabled: true
+
+bank:
+  cursor:
+    signing-key: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=

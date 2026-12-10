@@ -35,3 +35,5 @@ bank:
   transfer:
     max-amount: 5000.00
     default-currency: PLN
+  cursor:
+    signing-key: ${BANK_CURSOR_SIGNING_KEY:}

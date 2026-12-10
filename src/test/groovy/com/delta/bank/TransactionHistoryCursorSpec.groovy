@@ -1,15 +1,13 @@
 package com.delta.bank
 
+import com.delta.bank.api.dto.TransactionCursorCodec
 import groovy.json.JsonSlurper
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.test.web.servlet.MockMvc
 import spock.lang.Unroll
 
-import com.delta.bank.api.dto.TransactionCursorCodec
 import java.nio.charset.StandardCharsets
-import java.util.Base64
-
 import java.sql.Timestamp
 import java.time.LocalDateTime
 
@@ -26,12 +24,16 @@ class TransactionHistoryCursorSpec extends BaseIntegrationSpec {
     @Autowired
     MockMvc mockMvc
 
+    @Autowired
+    TransactionCursorCodec codec
+
     def setup() {
         insertTransaction(ACCOUNT, "tie-a", SAME_TIME)
         insertTransaction(ACCOUNT, "tie-b", SAME_TIME)
         insertTransaction(ACCOUNT, "tie-c", SAME_TIME)
         insertTransaction(ACCOUNT, "older-a", "2025-01-01T11:00:00")
         insertTransaction(ACCOUNT, "older-b", "2025-01-01T10:00:00")
+        insertTransaction(OTHER_ACCOUNT, "other-account-older", "2025-01-01T11:30:00")
 
         // Rekord transakcji dla `OTHER_ACCOUNT` ma ten sam `created_at`, co trzy wpisy `ACCOUNT`,
         // ale zostanie odfiltrowany przez warunek konta w zapytaniu.
@@ -92,8 +94,6 @@ class TransactionHistoryCursorSpec extends BaseIntegrationSpec {
     }
 
     def "przechodzi przez wszystkie strony bez pominięć i duplikatów"() {
-        given:
-        def codec = new TransactionCursorCodec()
 
         when:
         def first = fetchPage(ACCOUNT, [size: "2"])
@@ -163,6 +163,21 @@ class TransactionHistoryCursorSpec extends BaseIntegrationSpec {
                 [cursor: encodePayload("v1|not-a-date|42")],
                 [cursor: encodePayload("v1|2025-01-01T12:00:00|0")]
         ]
+    }
+
+    def "kursor jednego konta nie ujawnia transakcji innego konta"() {
+        given:
+        def firstPage = fetchPage(ACCOUNT, [size: "2"])
+
+        when:
+        def otherAccountPage = fetchPage(
+                OTHER_ACCOUNT,
+                [size: "2", cursor: firstPage.nextCursor]
+        )
+
+        then:
+        otherAccountPage.content*.accountNumber == [OTHER_ACCOUNT]
+        otherAccountPage.content*.description == ["other-account-older"]
     }
 
     private static String encodePayload(String payload) {

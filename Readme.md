@@ -50,6 +50,13 @@ spring:
 
 server:
   port: 8080
+
+bank:
+  transfer:
+    max-amount: 5000.00
+    default-currency: PLN
+  cursor:
+    signing-key: ${BANK_CURSOR_SIGNING_KEY:}
 ```
 
 ### `src/test/resources/application-test.yml`
@@ -166,26 +173,148 @@ public class DeltaApplication {
 
 ### Produkcja (lokalnie, bez kontenera aplikacji)
 
-1. Uruchom bazę produkcyjną:
+W tej sekcji „produkcja” oznacza lokalne uruchomienie aplikacji z bazą
+`delta` na porcie `5432`, a nie gotową konfigurację rzeczywistego
+środowiska produkcyjnego.
 
-```bash
+#### Klucz kursora
+
+Aplikacja wymaga niepustej zmiennej środowiskowej `BANK_CURSOR_SIGNING_KEY`.
+Klucz ma być losowymi 32 bajtami zakodowanymi w Base64. Jeśli go nie
+ustawisz, aplikacja zatrzyma się przy starcie z błędem walidacji
+`bank.cursor.signingKey`.
+
+#### Przygotowanie klucza skryptem PowerShell
+
+Uruchom [`Initialize-CursorSigningKey.ps1`](Initialize-CursorSigningKey.ps1)
+z katalogu projektu, w tym samym oknie PowerShell, z którego uruchomisz
+aplikację lub kontener:
+
+```powershell
+.\Initialize-CursorSigningKey.ps1
+```
+
+Skrypt szuka klucza kolejno w bieżącym procesie, w zmiennych użytkownika
+Windows i w zmiennych komputera. Sprawdza, czy znaleziony klucz jest poprawnym
+Base64 i ma co najmniej 32 bajty po dekodowaniu. Jeśli klucz jest niepoprawny,
+zgłasza błąd zamiast go zastępować. Nowy klucz generuje tylko wtedy, gdy
+w żadnym z tych miejsc nie ma wartości.
+
+Skrypt nie wyświetla sekretu ani nie zapisuje go na stałe. Nie uruchamiaj go
+przez `powershell.exe -File`: klucz ustawiony w osobnym procesie nie będzie
+dostępny w Twoim terminalu. Jeśli skrypt wygenerował nowy klucz i chcesz
+używać go po zamknięciu okna, zapisz go zgodnie z instrukcją poniżej.
+
+#### Ręczne generowanie i zapis klucza
+
+Jeśli nie używasz skryptu i nie masz jeszcze własnego klucza, możesz
+wygenerować go ręcznie w PowerShell:
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+    $rng.GetBytes($bytes)
+} finally {
+    $rng.Dispose()
+}
+$env:BANK_CURSOR_SIGNING_KEY = [Convert]::ToBase64String($bytes)
+```
+
+Wartość ustawiona przez `$env:` jest dostępna tylko w bieżącym oknie i dla
+uruchomionych z niego procesów. Aby w lokalnym środowisku zachować ten sam
+klucz dla kolejnych sesji PowerShell, możesz zapisać go w zmiennych użytkownika
+Windows. Najpierw sprawdź, czy chcesz zachować właśnie klucz ustawiony
+w bieżącym oknie; poniższe polecenie **zastąpi** ewentualny wcześniejszy
+klucz użytkownika:
+
+```powershell
+if ([string]::IsNullOrWhiteSpace($env:BANK_CURSOR_SIGNING_KEY)) {
+    throw "Najpierw ustaw BANK_CURSOR_SIGNING_KEY w bieżącym oknie."
+}
+[Environment]::SetEnvironmentVariable(
+    "BANK_CURSOR_SIGNING_KEY", $env:BANK_CURSOR_SIGNING_KEY, "User")
+```
+
+W nowym oknie PowerShell możesz wczytać zapisany klucz bez jego wyświetlania:
+
+```powershell
+$env:BANK_CURSOR_SIGNING_KEY = [Environment]::GetEnvironmentVariable(
+    "BANK_CURSOR_SIGNING_KEY", "User")
+```
+
+#### Co zostało skonfigurowane w tym lokalnym środowisku
+
+1. Sprawdzono zakresy zmiennej `BANK_CURSOR_SIGNING_KEY` dla bieżącego procesu,
+   użytkownika Windows i komputera. W żadnym z nich nie było wcześniej klucza.
+2. Wygenerowano kryptograficznie losowe 32 bajty przy użyciu
+   `RandomNumberGenerator`.
+3. Zakodowano bajty w Base64 i zapisano jako zmienną użytkownika Windows
+   `BANK_CURSOR_SIGNING_KEY`. Sama wartość klucza nie została wypisana ani
+   dodana do repozytorium.
+4. Sprawdzono, że zapisana wartość jest poprawnym Base64 i dekoduje się do
+   dokładnie 32 bajtów. Wartość odczytano do procesu PowerShell jedynie na
+   czas sprawdzenia; nowe procesy powinny pobrać ją z zakresu `User` poleceniem
+   powyżej.
+
+Ten zapis dotyczy tylko lokalnego konta Windows, na którym wykonano
+konfigurację. Nie jest częścią repozytorium i nie przeniesie się na inne
+konto ani komputer. Na innym środowisku skonfiguruj własny sekret; nie
+kopiuj klucza testowego do produkcji.
+
+To rozwiązanie do lokalnej nauki: zmienna użytkownika Windows nie jest
+menedżerem sekretów. W rzeczywistym środowisku produkcyjnym skonfiguruj
+bezpieczny magazyn sekretów lub mechanizm platformy wdrożeniowej, który
+przekaże tę zmienną aplikacji przy starcie. Nie zapisuj klucza w repozytorium,
+logach ani w tym README. Klucz testowy z profilu `test` nie nadaje się do
+produkcji.
+
+Nie generuj nowego klucza przy każdym starcie. Po wdrożeniu podpisywania
+HMAC z Laba 65 zmiana klucza unieważni wcześniej wydane tokeny kursora;
+wszystkie współpracujące instancje aplikacji muszą używać tego samego klucza.
+Do czasu ukończenia punktu 2 tego laba tokeny nie są jeszcze podpisywane.
+
+#### Uruchomienie aplikacji
+
+1. Uruchom bazę:
+
+```powershell
 docker compose up -d
 ```
 
-2. Uruchom aplikację lokalnie:
+2. Uruchom `.\Initialize-CursorSigningKey.ps1`, a potem w tym samym oknie
+   PowerShell uruchom aplikację:
 
-```bash
-./gradlew bootRun
+```powershell
+if ([string]::IsNullOrWhiteSpace($env:BANK_CURSOR_SIGNING_KEY)) {
+    throw "Brak BANK_CURSOR_SIGNING_KEY. Ustaw klucz przed uruchomieniem."
+}
+.\gradlew.bat bootRun
 ```
+
+Jeśli uruchamiasz aplikację z IntelliJ, skonfiguruj tę samą zmienną
+środowiskową w konfiguracji uruchomienia albo uruchom IDE w środowisku,
+które ją zawiera. Otwarte wcześniej IDE nie przejmuje zmian z osobnego
+okna PowerShell.
 
 ### Produkcja (aplikacja w Dockerze, baza już działa w Dockerze)
 
 Jeśli chcesz uruchomić samą aplikację w kontenerze, a bazę PostgreSQL zostawić jako istniejący serwis Docker:
 Uwaga baza na dockerze musi być uruchomiona wcześniej, np. przez `docker compose up -d`.
 
+Przed wykonaniem poniższych poleceń uruchom
+`.\Initialize-CursorSigningKey.ps1` w tym samym oknie PowerShell.
+Opcja `-e BANK_CURSOR_SIGNING_KEY`
+przekazuje jego wartość do kontenera bez wpisywania jej do polecenia. Zmienne
+kontenera mogą być widoczne osobom mającym dostęp do Dockera; w rzeczywistym
+środowisku produkcyjnym użyj mechanizmu sekretów swojej platformy.
+
 ```powershell
+if ([string]::IsNullOrWhiteSpace($env:BANK_CURSOR_SIGNING_KEY)) {
+    throw "Brak BANK_CURSOR_SIGNING_KEY. Ustaw klucz przed uruchomieniem."
+}
 docker stop delta-app
-./gradlew bootJar
+.\gradlew.bat bootJar
 docker build -t delta-app .
 docker run --rm -d `
   --name delta-app `
@@ -193,6 +322,7 @@ docker run --rm -d `
   -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/delta `
   -e SPRING_DATASOURCE_USERNAME=delta `
   -e SPRING_DATASOURCE_PASSWORD=delta `
+  -e BANK_CURSOR_SIGNING_KEY `
   delta-app
 ```
 
@@ -222,6 +352,10 @@ curl.exe http://localhost:8080/swagger-ui/index.html
 ```
 
 ### Testy integracyjne
+
+Testy z aktywnym profilem `test` korzystają z osobnego klucza w
+`src\test\resources\application-test.yml` i nie wymagają ustawiania
+produkcyjnego `BANK_CURSOR_SIGNING_KEY`.
 
 1. Uruchom bazę testową:
 

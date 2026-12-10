@@ -25,8 +25,7 @@ import java.time.LocalDateTime
 @ContextConfiguration(classes = [
         TransactionController,
         GlobalExceptionHandler,
-        TransactionHistoryService,
-        TransactionCursorCodec
+        TransactionHistoryService
 ])
 class TransactionHistoryFilterValidationSpec extends spock.lang.Specification {
 
@@ -38,6 +37,9 @@ class TransactionHistoryFilterValidationSpec extends spock.lang.Specification {
 
     @SpringBean
     TransactionSummaryRepository summaryRepository = Mock()
+
+    @SpringBean
+    TransactionCursorCodec cursorCodec = Mock()
 
     @Unroll
     def "odrzuca nieprawidłowy parametr #parameter dla #endpoint przed odczytem z repozytorium"() {

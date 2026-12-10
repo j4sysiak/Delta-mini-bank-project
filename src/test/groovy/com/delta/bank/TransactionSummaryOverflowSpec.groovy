@@ -14,7 +14,7 @@ class TransactionSummaryOverflowSpec extends Specification {
         def historyRepository = Mock(AccountTransactionRepository)
         def summaryRepository = Mock(TransactionSummaryRepository)
         def service = new TransactionHistoryService(
-                historyRepository, summaryRepository, new TransactionCursorCodec())
+                historyRepository, summaryRepository, Mock(TransactionCursorCodec))
 
         when:
         service.getSummary("PLN-1", null, null)
