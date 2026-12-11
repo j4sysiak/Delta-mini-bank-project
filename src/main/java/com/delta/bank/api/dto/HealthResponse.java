@@ -13,5 +13,4 @@ W tym przypadku jest to typ "record" w Javie bardzo dobrze pasuje do DTO, bo daj
 public record HealthResponse(
         String status,
         String service
-) {
-}
+) {}

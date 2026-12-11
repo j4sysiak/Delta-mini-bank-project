@@ -29,11 +29,18 @@ class TransactionCursorCodecSpec extends Specification {
         def cursor = new TransactionCursor(CREATED_AT, 42L)
 
         when:
+        // token to taka zakładka do następnej strony transakcji, zakodowana w formacie Base64 z podpisem HMAC-SHA256.
+        // API zwraca klientowi token z datą i ID ostatniej transakcji na stronie.
+        // Klient odsyła go przy kolejnym żądaniu, a serwer wie, od którego miejsca kontynuować
+        // — nawet jeśli kilka transakcji ma tę samą datę.
+        // Podpis pozwala serwerowi wykryć, że ktoś zmienił datę lub ID w tokenie.
+        // Tutaj codec.encode(cursor) tworzy token na potrzeby testu,
+        // a codec.decode(token) == cursor sprawdza, czy można odzyskać ten sam kursor
         def token = codec.encode(cursor)
 
         then:
         token ==~ /[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/
-        codec.decode(token) == cursor
+        codec.decode(token) == cursor  // sprawdza, czy można odzyskać ten sam kursor
     }
 
     @Unroll

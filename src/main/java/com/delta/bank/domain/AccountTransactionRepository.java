@@ -23,7 +23,7 @@ import java.util.Optional;
  */
 public interface AccountTransactionRepository
         extends JpaRepository<AccountTransactionEntity, Long>,
-                JpaSpecificationExecutor<AccountTransactionEntity> {
+                 JpaSpecificationExecutor<AccountTransactionEntity> {
 
 
 

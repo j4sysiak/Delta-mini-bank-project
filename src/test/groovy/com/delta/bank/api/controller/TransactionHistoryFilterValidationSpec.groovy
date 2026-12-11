@@ -38,6 +38,11 @@ class TransactionHistoryFilterValidationSpec extends spock.lang.Specification {
     @SpringBean
     TransactionSummaryRepository summaryRepository = Mock()
 
+    /**
+     * Udostępnia mock kodeka jako bean, który Spring może wstrzyknąć
+     * przy uruchamianiu kontekstu {@code @WebMvcTest}.
+     * Te testy sprawdzają walidację filtrów, a nie działanie kursora.
+     */
     @SpringBean
     TransactionCursorCodec cursorCodec = Mock()
 
