@@ -14,6 +14,13 @@ import java.time.LocalDateTime
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
+import com.delta.bank.api.dto.TransactionCursor
+import com.delta.bank.config.CursorTokenProperties
+import java.time.Clock
+
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
+
+
 @AutoConfigureMockMvc
 class TransactionHistoryCursorSpec extends BaseIntegrationSpec {
 
@@ -26,6 +33,12 @@ class TransactionHistoryCursorSpec extends BaseIntegrationSpec {
 
     @Autowired
     TransactionCursorCodec codec
+
+    @Autowired
+    CursorTokenProperties cursorProperties
+
+    @Autowired
+    Clock clock
 
     def setup() {
         insertTransaction(ACCOUNT, "tie-a", SAME_TIME)
@@ -178,6 +191,27 @@ class TransactionHistoryCursorSpec extends BaseIntegrationSpec {
         then:
         otherAccountPage.content*.accountNumber == [OTHER_ACCOUNT]
         otherAccountPage.content*.description == ["other-account-older"]
+    }
+
+    def "wygasły kursor zwraca HTTP 400 i INVALID_REQUEST"() {
+        given:
+        def pastClock = Clock.offset(
+                clock, cursorProperties.getTtl().plusSeconds(1).negated())  // ttl: 15m + 1 s
+
+        // Używamy tego samego klucza, ale cofamy zegar o TTL + 1 sekundę,
+        // żeby token miał poprawny podpis, lecz był już wygasły podczas walidacji.
+        def issuer = new TransactionCursorCodec(cursorProperties, pastClock)
+
+        def cursor = new TransactionCursor(LocalDateTime.parse(SAME_TIME), 42L)  // "2025-01-01T12:00:00"
+        def expiredToken = issuer.encode(cursor)
+
+        expect:
+        mockMvc.perform(get("/accounts/${ACCOUNT}/transactions/cursor")
+                .param("size", "2")
+                .param("cursor", expiredToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath('$.status').value(400))
+                .andExpect(jsonPath('$.errorCode').value("INVALID_REQUEST"))
     }
 
     private static String encodePayload(String payload) {

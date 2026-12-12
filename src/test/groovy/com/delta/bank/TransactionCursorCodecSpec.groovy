@@ -11,12 +11,19 @@ import javax.crypto.spec.SecretKeySpec
 import java.nio.charset.StandardCharsets
 import java.time.LocalDateTime
 
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+
+
 class TransactionCursorCodecSpec extends Specification {
 
 
     // Jawny klucz testowy, taki sam jak w application-test.yml.
     private static final String TEST_KEY = "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="
-    private static final String PAYLOAD = "v1|2025-01-01T12:00:00|42"
+    private static final String EXPIRES_AT = "2026-01-01T12:15:00Z"
+    private static final String PAYLOAD = "v2|2025-01-01T12:00:00|42|" + EXPIRES_AT
     private static final LocalDateTime CREATED_AT = LocalDateTime.parse("2025-01-01T12:00:00")
 
     private final TransactionCursorCodec codec = codecWithKey(TEST_KEY)
@@ -50,7 +57,8 @@ class TransactionCursorCodecSpec extends Specification {
         def original = codec.encode(cursor)
         def parts = original.split("\\.", -1)
         def signature = parts[1]
-        def changedPayload = base64Url("v1|2025-01-01T12:00:00|43".getBytes(StandardCharsets.UTF_8))
+        def changedPayload = base64Url(
+                ("v2|" + CREATED_AT + "|43|" + EXPIRES_AT).getBytes(StandardCharsets.UTF_8))
 
         def replacement = signature.startsWith("A") ? "B" : "A"
         def changedSignature = replacement + signature.substring(1)
@@ -107,13 +115,14 @@ class TransactionCursorCodecSpec extends Specification {
 
         where:
         payload << [
-                "v1|2025-01-01T12:00:00",
-                PAYLOAD + "|extra",
                 "v2|2025-01-01T12:00:00|42",
-                "v1|not-a-date|42",
-                "v1|2025-01-01T12:00:00|abc",
-                "v1|2025-01-01T12:00:00|0",
-                "v1|2025-01-01T12:00:00|-1"
+                PAYLOAD + "|extra",
+                "v1|2025-01-01T12:00:00|42",
+                "v2|not-a-date|42|" + EXPIRES_AT,
+                "v2|2025-01-01T12:00:00|abc|" + EXPIRES_AT,
+                "v2|2025-01-01T12:00:00|0|" + EXPIRES_AT,
+                "v2|2025-01-01T12:00:00|-1|" + EXPIRES_AT,
+                "v2|2025-01-01T12:00:00|42|not-an-instant"
         ]
     }
 
@@ -132,10 +141,70 @@ class TransactionCursorCodecSpec extends Specification {
         "ma tylko 31 bajtów" | Base64.getEncoder().encodeToString(new byte[31])
     }
 
+    def "`cursor` jest ważny 1 ms przed wygaśnięciem"() {
+        given:
+        def cursor = new TransactionCursor(CREATED_AT, 42L)
+        def token = codec.encode(cursor)
+        def reader = codecWithKey(TEST_KEY, Clock.fixed(
+                Instant.parse("2026-01-01T12:14:59.999Z"), ZoneOffset.UTC))
+
+        expect:
+        reader.decode(token) == cursor  // sprawdza, czy można odzyskać ten sam kursor
+    }
+
+    @Unroll
+    def "`cursor` jest odrzucany przy odczycie o #readAt"() {
+        given:
+        def cursor = new TransactionCursor(CREATED_AT, 42L)
+        def token = codec.encode(cursor)
+        def reader = codecWithKey(TEST_KEY, Clock.fixed(
+                Instant.parse(readAt), ZoneOffset.UTC))
+
+        when:
+        reader.decode(token)
+
+        then:
+        thrown(IllegalArgumentException)
+
+        where:
+        // istniejący codec wystawia token o 12:00:00Z `CREATED_AT` z TTL 15m. reader ma ten sam klucz, ale zegar ustawiony na chwilę odczytu.
+        // Nie wystawia nowego tokenu, dzięki czemu nie przesuwa terminu ważności.
+        readAt << ["2026-01-01T12:15:00Z", "2026-01-01T12:15:00.001Z"]  // równy lub po wygaśnięciu (1 ms po 12:15:00.000Z)
+    }
+
+    @Unroll
+    def "konstruktor odrzuca TTL: #ttl"() {
+        given:
+        def properties = new CursorTokenProperties()
+        properties.setSigningKey(TEST_KEY)
+        properties.setTtl(ttl)
+        def fixedClock = Clock.fixed(
+                Instant.parse("2026-01-01T12:00:00Z"), ZoneOffset.UTC)
+
+        when:
+        new TransactionCursorCodec(properties, fixedClock)
+
+        then:
+        def error = thrown(IllegalArgumentException)
+        error.message == "Cursor TTL must be positive"
+
+        where:
+        ttl << [null, Duration.ZERO, Duration.ofSeconds(-1)]
+    }
+
     private static TransactionCursorCodec codecWithKey(String key) {
+        def fixedClock = Clock.fixed(
+                Instant.parse("2026-01-01T12:00:00Z"),
+                ZoneOffset.UTC
+        )
+        codecWithKey(key, fixedClock)
+    }
+
+    private static TransactionCursorCodec codecWithKey(String key, Clock clock) {
         def properties = new CursorTokenProperties()
         properties.setSigningKey(key)
-        new TransactionCursorCodec(properties)
+        properties.setTtl(Duration.ofMinutes(15))
+        new TransactionCursorCodec(properties, clock)
     }
 
     private static String signPayload(String payload) {

@@ -8,16 +8,19 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Base64;
+import java.time.Duration;
+import java.time.Instant;
 
-// Ta adnotacja @Component pozwoli później wstrzyknąć kodek do serwisu.
-@Component
+
 /**
  * Koduje i dekoduje kursory stronicowania transakcji jako tokeny Base64 bezpieczne dla adresów URL.
  * Token zawiera wersję, datę i godzinę utworzenia transakcji oraz dodatni identyfikator.
  */
+@Component // Ta adnotacja @Component pozwoli później wstrzyknąć kodek do serwisu.
 public class TransactionCursorCodec {
 
     private static final String ALGORITHM = "HmacSHA256";
@@ -35,7 +38,20 @@ public class TransactionCursorCodec {
     // służy do podpisywania i weryfikacji tokenów kursora, aby wykryć ich zmianę.
     private final SecretKeySpec signingKey;
 
-    public TransactionCursorCodec(CursorTokenProperties properties) {
+    private final Duration ttl;
+
+    private final Clock clock;
+
+    public TransactionCursorCodec(CursorTokenProperties properties, Clock clock) {
+        this.clock = clock;
+        Duration configuredTtl = properties.getTtl();
+        if (configuredTtl == null
+                || configuredTtl.isZero()
+                || configuredTtl.isNegative()) {
+            throw new IllegalArgumentException("Cursor TTL must be positive");
+        }
+        this.ttl = configuredTtl;
+
         String configuredKey = properties.getSigningKey();
         if (configuredKey == null || configuredKey.isBlank()) {
             throw new IllegalArgumentException("Cursor signing key is required");
@@ -67,7 +83,9 @@ public class TransactionCursorCodec {
         }
 
         // prosty i wersjonowalny format payloadu:: "v1|data|id" to format payloadu przed kodowaniem.
-        String payload = "v1|" + cursor.createdAt() + "|" + cursor.id();
+        //String payload = "v1|" + cursor.createdAt() + "|" + cursor.id();
+        Instant expiresAt = clock.instant().plus(ttl);
+        String payload = "v2|" + cursor.createdAt() + "|" + cursor.id() + "|" + expiresAt;
 
         // koduje treść kursora (v1|data|id) do Base64 URL-safe bez paddingu.
         String encodedPayload = URL_ENCODER.encodeToString(payload.getBytes(StandardCharsets.UTF_8));
@@ -138,22 +156,24 @@ public class TransactionCursorCodec {
         return decoded;
     }
 
-    private static TransactionCursor parsePayload(String payload) {
+    private TransactionCursor parsePayload(String payload) {
         String[] fields = payload.split("\\|", -1);
-        if (fields.length != 3 || !"v1".equals(fields[0])) {
+        if (fields.length != 4 || !"v2".equals(fields[0])) {
             throw invalidToken();
         }
 
         LocalDateTime createdAt;
         long id;
+        Instant expiresAt;
         try {
             createdAt = LocalDateTime.parse(fields[1]);
             id = Long.parseLong(fields[2]);
+            expiresAt = Instant.parse(fields[3]);
         } catch (DateTimeParseException | NumberFormatException ex) {
             throw invalidToken();
         }
 
-        if (id <= 0) {
+        if (id <= 0 || !clock.instant().isBefore(expiresAt)) {
             throw invalidToken();
         }
 
