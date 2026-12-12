@@ -17,8 +17,10 @@ import java.time.Instant;
 
 
 /**
- * Koduje i dekoduje kursory stronicowania transakcji jako tokeny Base64 bezpieczne dla adresów URL.
- * Token zawiera wersję, datę i godzinę utworzenia transakcji oraz dodatni identyfikator.
+ * Koduje i dekoduje kursory stronicowania transakcji jako tokeny Base64 URL-safe.
+ * Token zawiera wersję, datę i godzinę utworzenia transakcji, dodatni identyfikator
+ * oraz czas wygaśnięcia. Payload jest podpisany HMAC-SHA256; podpis zapewnia
+ * integralność, ale nie szyfruje zawartości tokenu.
  */
 @Component // Ta adnotacja @Component pozwoli później wstrzyknąć kodek do serwisu.
 public class TransactionCursorCodec {
@@ -34,16 +36,18 @@ public class TransactionCursorCodec {
     // Dekoduje Base64 URL-safe; zapis bez paddingu wymusza decodeTokenPart().
     private static final Base64.Decoder URL_DECODER = Base64.getUrlDecoder();
 
-    // Klucz podpisujący HMAC-SHA256, który jest wstrzykiwany przez konstruktor z konfiguracji Springa.
-    // służy do podpisywania i weryfikacji tokenów kursora, aby wykryć ich zmianę.
-    private final SecretKeySpec signingKey;
+    // Aktywny klucz HMAC używany do podpisywania nowych tokenów.
+    private final SecretKeySpec activeSigningKey;
+
+    // Poprzedni klucz HMAC używany do weryfikacji tokenów utworzonych przed rotacją klucza.
+    private final SecretKeySpec previousSigningKey;
 
     private final Duration ttl;
 
     private final Clock clock;
 
     public TransactionCursorCodec(CursorTokenProperties properties, Clock clock) {
-        this.clock = clock;
+        this.clock = clock; // Używamy Clock, aby ułatwić testowanie i kontrolować czas w testach jednostkowych.
         Duration configuredTtl = properties.getTtl();
         if (configuredTtl == null
                 || configuredTtl.isZero()
@@ -52,26 +56,43 @@ public class TransactionCursorCodec {
         }
         this.ttl = configuredTtl;
 
-        String configuredKey = properties.getSigningKey();
-        if (configuredKey == null || configuredKey.isBlank()) {
-            throw new IllegalArgumentException("Cursor signing key is required");
+        byte[] activeKeyBytes = decodeSigningKey(
+                properties.getSigningKey(), "Cursor signing key");
+        this.activeSigningKey = new SecretKeySpec(activeKeyBytes, ALGORITHM);
+
+        String configuredPreviousKey = properties.getPreviousSigningKey();
+        if (configuredPreviousKey == null || configuredPreviousKey.isEmpty()) {
+            this.previousSigningKey = null;
+        } else {
+            byte[] previousKeyBytes = decodeSigningKey(
+                    configuredPreviousKey, "Previous cursor signing key");
+
+            if (MessageDigest.isEqual(activeKeyBytes, previousKeyBytes)) {
+                throw new IllegalArgumentException(
+                        "Previous cursor signing key must differ from the active key");
+            }
+
+            this.previousSigningKey = new SecretKeySpec(previousKeyBytes, ALGORITHM);
+        }
+    }
+
+    private static byte[] decodeSigningKey(String value, String label) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(label + " must not be blank");
         }
 
         byte[] keyBytes;
         try {
-            keyBytes = Base64.getDecoder().decode(configuredKey);
+            keyBytes = Base64.getDecoder().decode(value);
         } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("Cursor signing key must be valid Base64");
+            throw new IllegalArgumentException(label + " must be valid Base64");
         }
 
         if (keyBytes.length < 32) {
-            throw new IllegalArgumentException(
-                    "Cursor signing key must contain at least 32 bytes");
+            throw new IllegalArgumentException(label + " must contain at least 32 bytes");
         }
 
-        // Ta linia tworzy obiekt klucza kryptograficznego z wcześniej sprawdzonych bajtów `keyBytes`, przeznaczony do algorytmu `HmacSHA256`.
-        // Obiekt jest zapisany w polu `signingKey`, by później użyć go do podpisywania i weryfikacji tokenów.
-        this.signingKey = new SecretKeySpec(keyBytes, ALGORITHM);
+        return keyBytes;
     }
 
     public String encode(TransactionCursor cursor) {
@@ -90,8 +111,10 @@ public class TransactionCursorCodec {
         // koduje treść kursora (v1|data|id) do Base64 URL-safe bez paddingu.
         String encodedPayload = URL_ENCODER.encodeToString(payload.getBytes(StandardCharsets.UTF_8));
 
-        // oblicza HMAC-SHA256 z zakodowanej treści, a potem koduje podpis w tym samym formacie.
-        String encodedSignature = URL_ENCODER.encodeToString(sign(encodedPayload));
+        // Oblicza podpis HMAC-SHA256 dla zakodowanego payloadu przy użyciu aktywnego klucza,
+        // a następnie koduje podpis jako Base64 URL-safe bez paddingu.
+        String encodedSignature = URL_ENCODER.encodeToString(
+                sign(encodedPayload, activeSigningKey));
 
         // Później obie części są łączone kropką: `zakodowana_treść.podpis`.
         // Podpis pozwala wykryć zmianę tokenu, ale nie ukrywa jego zawartości — Base64 to kodowanie, nie szyfrowanie.
@@ -111,13 +134,25 @@ public class TransactionCursorCodec {
         byte[] payloadBytes = decodeTokenPart(parts[0]);
         byte[] signature = decodeTokenPart(parts[1]);
 
-/*
-        Weryfikacja podpisu HMAC przy dekodowaniu tokenu kursora:
-         1. `sign(parts[0])` — ponownie liczy HMAC-SHA256 z zakodowanej części payloadu (tej przed kropką).
-         2. `MessageDigest.isEqual(...)` — porównuje obliczony podpis z podpisem przesłanym w tokenie (`signature`), w sposób odporny na ataki czasowe (constant-time comparison), żeby atakujący nie mógł zgadywać podpisu bajt po bajcie na podstawie czasu odpowiedzi.
-         3. Jeśli podpisy się nie zgadzają (ktoś zmienił payload lub token jest sfałszowany), rzucany jest wyjątek `invalidToken()` (`IllegalArgumentException: "Invalid cursor token"`).
-       To poprawny, standardowy sposób weryfikacji integralności podpisanego tokenu przed jego dalszym parsowaniem w `parsePayload`.*/
-        if (!MessageDigest.isEqual(sign(parts[0]), signature)) {
+        /*
+         * Weryfikuje podpis HMAC tokenu przed parsowaniem payloadu:
+         * 1. Oblicza podpis zakodowanego payloadu przy użyciu aktywnego klucza.
+         * 2. Porównuje go z podpisem tokenu za pomocą MessageDigest.isEqual(...).
+         * 3. Jeśli podpis nie pasuje, a skonfigurowano poprzedni klucz, ponawia
+         *    weryfikację tym kluczem — umożliwia to obsługę tokenów sprzed rotacji.
+         * 4. Jeśli żaden klucz nie pasuje, odrzuca token przez invalidToken().
+         *
+         * HMAC zapewnia integralność tokenu, ale nie szyfruje jego zawartości.
+         */
+        boolean validSignature = MessageDigest.isEqual(
+                sign(parts[0], activeSigningKey), signature);
+
+        if (!validSignature && previousSigningKey != null) {
+            validSignature = MessageDigest.isEqual(
+                    sign(parts[0], previousSigningKey), signature);
+        }
+
+        if (!validSignature) {
             throw invalidToken();
         }
 
@@ -127,10 +162,10 @@ public class TransactionCursorCodec {
     //  Liczy HMAC z zakodowanej części przed kropką, tak samo przy tworzeniu i weryfikacji tokenu.
     //  Dla każdego obliczenia tworzy osobny Mac, bo Spring współdzieli kodek między żądaniami.
     //  HMAC wykrywa zmianę danych, ale ich nie szyfruje.
-    private byte[] sign(String encodedPayload) {
+    private static byte[] sign(String encodedPayload, SecretKeySpec key) {
         try {
             Mac mac = Mac.getInstance(ALGORITHM);
-            mac.init(signingKey);
+            mac.init(key);
             return mac.doFinal(encodedPayload.getBytes(StandardCharsets.US_ASCII));
         } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("Cannot compute cursor HMAC", ex);

@@ -37,4 +37,5 @@ bank:
     default-currency: PLN
   cursor:
     signing-key: ${BANK_CURSOR_SIGNING_KEY:}
+    previous-signing-key: ${BANK_CURSOR_PREVIOUS_SIGNING_KEY:}
     ttl: 15m
