@@ -3,6 +3,7 @@ package com.delta.bank.api.controller;
 import com.delta.bank.api.dto.*;
 import com.delta.bank.application.service.BankAccountService;
 import com.delta.bank.domain.BankAccountEntity;
+import com.delta.bank.observability.TransferMetrics;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -17,9 +18,11 @@ import java.math.BigDecimal;
 public class BankAccountController {
 
     private final BankAccountService service;
+    private final TransferMetrics transferMetrics;
 
-    public BankAccountController(BankAccountService service) {
+    public BankAccountController(BankAccountService service, TransferMetrics transferMetrics) {
         this.service = service;
+        this.transferMetrics = transferMetrics;
     }
 
     @Operation(summary = "Create bank account")
@@ -89,19 +92,21 @@ public class BankAccountController {
     @Operation(summary = "Transfer funds between accounts")
     @PostMapping("/transfer")
     public TransactionResultResponse transfer(@Valid @RequestBody TransferRequest request) {
-        boolean executed = service.transfer(
-                request.requestId(),
-                request.fromAccount(),
-                request.toAccount(),
-                new BigDecimal(request.amount())
-        );
+        boolean executed = service.transfer(request.requestId(),
+                                            request.fromAccount(),
+                                            request.toAccount(),
+                                            new BigDecimal(request.amount()));
 
-        return new TransactionResultResponse(
+        var response = new TransactionResultResponse(
                 executed,
                 request.requestId(),
                 request.fromAccount(),
                 service.find(request.fromAccount()).getBalance(),
                 new BigDecimal(request.amount())
         );
+
+        transferMetrics.recordResult(executed);
+
+        return response;
     }
 }
